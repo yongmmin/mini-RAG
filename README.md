@@ -11,12 +11,14 @@ Each step ("Phase") is its own pull request. The PR description explains what wa
 ```
 Indexing (once, when the documents change)
   docs/*.md ──split──▶ 14 chunks ──bge-m3──▶ 1024 numbers per chunk ──▶ index.json (text + hash + vector)
+  docs/*.png ──gemma3 (vision)──▶ a text description ──▶ the same path as the .md files (2 more chunks)
   (re-running ingest embeds only chunks whose text changed; the others reuse their vector from the previous index.json)
 
 Answering (every question)
   question ──bge-m3──▶ 1024 numbers
      └─ compare with every chunk in index.json (cosine similarity) ──▶ top 3 chunks
           └─ [system rules] + [material: the 3 chunks] + [question] ──▶ gemma3 ──▶ answer with [n] citations
+             (if a chunk came from an image, the original image is sent along too)
 ```
 
 ## Study path
@@ -35,10 +37,11 @@ Follow the phases in order. Each one starts with a concept, adds a small piece o
 | 7 | Evaluation | A fixed 18-question set; retrieval (hit@3) and refusals scored separately; a perfect score that still hides the chunk-level change seen in Phase 6 | [#9](https://github.com/yongmmin/mini-RAG/pull/9) |
 | 8 | Hybrid search | Keyword search (BM25 over character bigrams) written by hand; merging two rankings by rank (RRF), not by score; a harder 25-question set where vector and keyword miss different questions | [#11](https://github.com/yongmmin/mini-RAG/pull/11) |
 | 9 | Incremental indexing | Same text + same model = same vector, so only changed chunks are embedded again; compare chunks by content hash, not by position (ids shift when a section is inserted) | [#13](https://github.com/yongmmin/mini-RAG/pull/13) |
+| 10 | Image input | The back end only knows text, so an image becomes a description written by a vision model; that description caps what retrieval can find, and an example list in the prompt was copied straight into it; sending the original image at answer time recovers missing details, but only for images that were found; prompts switched to English | [#14](https://github.com/yongmmin/mini-RAG/pull/14) |
 
 Each phase is one PR, so its diff shows only that phase. All of them are merged into `main`, and each phase's branch still exists: check one out (for example `git checkout feat/phase-4-search`) to see the repository as it was at that step.
 
-The full original plan (in Korean) is in [PLAN.md](PLAN.md). The Phase 6–9 experiment results are in [NOTES.md](NOTES.md) (Korean). What to build next (scaling to many documents, images and video, and the next phases) is in [ROADMAP.md](ROADMAP.md) (Korean).
+The full original plan (in Korean) is in [PLAN.md](PLAN.md). The Phase 6–10 experiment results are in [NOTES.md](NOTES.md) (Korean). What to build next (scaling to many documents, images and video, and the next phases) is in [ROADMAP.md](ROADMAP.md) (Korean).
 
 ## Requirements
 
@@ -49,7 +52,7 @@ The full original plan (in Korean) is in [PLAN.md](PLAN.md). The Phase 6–9 exp
 ```bash
 brew install ollama      # or install the Ollama app, which starts the server for you
 ollama serve             # only if you did not install the app
-ollama pull gemma3:4b    # chat model: reads the material and writes the answer
+ollama pull gemma3:4b    # chat model: reads the material and writes the answer (also reads the images in docs/)
 ollama pull bge-m3       # embedding model: turns text into 1024 numbers
 ```
 
@@ -64,6 +67,7 @@ npm run ingest                      # embed changed chunks only and write index.
 npm run search "예약을 언제까지 취소할 수 있어?"   # top 3 chunks with scores
 npm run search -- --mode hybrid "OBS-로 시작하는 번호는 뭐야?"   # --mode vector (default) | keyword | hybrid
 npm run ask "예약을 언제까지 취소할 수 있어?"      # answer with [n] citations
+npm run ask -- "강릉 지상국은 어떤 주파수 대역을 써?" --no-image   # answer from the image description only, without the original image
 npm run eval   # score retrieval (hit@3) and refusals on eval/questions.json
 npm test
 ```
@@ -72,7 +76,7 @@ Models can be swapped with environment variables, for example `CHAT_MODEL=qwen3:
 
 ## A note on language
 
-The sample documents, prompts and example questions are in **Korean**. They describe a fictional satellite-observation booking service called "Haneulchang" (하늘창). The code, the method and the lessons do not depend on the language. To study with your own material, replace the files in `docs/` and re-run `npm run ingest`.
+The sample documents and example questions are in **Korean**. The prompts (the instructions sent to the models) are in English; they ask for answers in the question's language, and the refusal phrase stays Korean. They describe a fictional satellite-observation booking service called "Haneulchang" (하늘창). The code, the method and the lessons do not depend on the language. To study with your own material, replace the files in `docs/` and re-run `npm run ingest`.
 
 ## Ground rules
 
@@ -86,21 +90,21 @@ These rules keep the moving parts visible:
 ## Repository layout
 
 ```
-docs/               source documents (the knowledge the answers are based on)
+docs/               source documents and images (the knowledge the answers are based on)
 eval/questions.json   fixed evaluation questions with the expected source section
 scripts/check-env.ts  environment check
 src/config.ts       every tunable in one place: paths, Ollama URL, model names, chunk size, top-K, BM25/RRF constants
 src/types.ts        shared data shapes: document, chunk, index file, search result, search mode
 src/errors.ts       IndexError / ChatError and Ollama error → "cause + fix command" messages
 src/llm.ts          Ollama client, embed(), chat()
-src/ingest/         load.ts (docs/*.md → documents), chunk.ts (markdown → chunks), indexer.ts (chunks → content hash → embed only new chunks → index)
+src/ingest/         load.ts (docs/*.md → documents), image.ts (docs/*.png|jpg → vision-model description → documents), chunk.ts (markdown → chunks), indexer.ts (chunks → content hash → embed only new chunks → index)
 src/store/          json-store.ts: read / write index.json, embedding-model check
 src/retrieval/      vector.ts (cosine), keyword.ts (bigram + BM25), hybrid.ts (RRF), search.ts (mode → ranker table)
-src/generation/     prompt.ts (rules + numbered chunks → messages), ask.ts (search → prompt → answer)
+src/generation/     prompt.ts (rules + numbered chunks (+ original images) → messages), ask.ts (search → prompt → answer)
 src/evaluation/     score.ts (hit / refusal checks), run.ts (run the question set → scores)
 src/cli/            ingest.ts, search.ts, ask.ts, eval.ts: argument parsing, printing, exit codes (npm run …)
 src/**/*.test.ts    tests (node:test), next to the module they test
-NOTES.md            Phase 6–9 experiment log (Korean)
+NOTES.md            Phase 6–10 experiment log (Korean)
 PLAN.md             the study plan (Korean)
 ROADMAP.md          next steps: scaling, multimodal, next phases (Korean)
 ```

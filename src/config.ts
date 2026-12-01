@@ -18,7 +18,7 @@ export const EMBED_MODEL = process.env.EMBED_MODEL ?? "bge-m3";
 // 조각 본문의 최대 글자 수(머리말 제외). Phase 6에서 이 값을 직접 바꿔 가며 실험한다.
 export const MAX_CHARS = 800;
 
-// 한 번의 HTTP 요청에 보낼 조각 수. 14조각이면 8 + 6 = 요청 2번.
+// 한 번의 HTTP 요청에 보낼 조각 수. 16조각(md 14 + 이미지 2)을 처음부터 embedding하면 8 + 8 = 요청 2번.
 export const BATCH_SIZE = 8;
 
 // 검색 결과로 가져올 조각 수 (search·ask·eval 기본값). eval의 hit@3도 이 값이다.
@@ -33,7 +33,7 @@ export const BM25 = {
 // RRF의 k: 1위와 2위의 차이를 줄여, 한 방식의 1위가 혼자 결과를 결정하지 못하게 한다.
 export const RRF_K = 60;
 
-// hybrid가 합치기 전에 각 방식에서 가져오는 후보 수. 조각이 14개뿐이라 10이면 거의 전부를 본다.
+// hybrid가 합치기 전에 각 방식에서 가져오는 후보 수. 조각이 16개뿐이라 10이면 절반이 넘는다.
 export const HYBRID_POOL = 10;
 
 // 거절 문구: SYSTEM_PROMPT 규칙 3이 모델에게 시키는 말이자, eval이 거절로 채점하는 기준.

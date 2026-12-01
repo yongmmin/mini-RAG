@@ -22,20 +22,31 @@ test("buildContext: 조각마다 [1], [2] 번호를 붙이고 본문을 그대�
   );
 });
 
-test("buildMessages: system 메시지에 PLAN의 3규칙이 들어 있다", () => {
+test("buildMessages: system 메시지에 PLAN의 3규칙 + 답 언어 규칙이 들어 있다", () => {
   const [system] = buildMessages("질문", results);
   assert.equal(system.role, "system");
   assert.equal(system.content, SYSTEM_PROMPT);
-  assert.match(SYSTEM_PROMPT, /\[자료\]만/); // 규칙 1: 자료만 근거
-  assert.match(SYSTEM_PROMPT, /문장마다/); // 규칙 2: 문장마다 [n]
+  assert.match(SYSTEM_PROMPT, /only the given \[Material\]/); // 규칙 1: 자료만 근거
+  assert.match(SYSTEM_PROMPT, /every sentence/); // 규칙 2: 문장마다 [n]
   assert.match(SYSTEM_PROMPT, /\[n\]/);
   assert.ok(SYSTEM_PROMPT.includes("문서에서 찾을 수 없습니다")); // 규칙 3: 정확한 거절 문구
+  assert.match(SYSTEM_PROMPT, /same language as the question/); // 규칙 4: 지시는 영어여도 답은 질문의 언어로
 });
 
-test("buildMessages: user 메시지에 [자료], 모든 조각, [질문], 질문 원문이 들어 있다", () => {
+test("buildMessages: user 메시지에 [Material], 모든 조각, [Question], 질문 원문이 들어 있다", () => {
   const question = "예약을 언제까지 취소할 수 있어?";
   const [, user] = buildMessages(question, results);
   assert.equal(user.role, "user");
-  assert.equal(user.content, `[자료]\n${buildContext(results)}\n\n[질문]\n${question}`);
+  assert.equal(user.content, `[Material]\n${buildContext(results)}\n\n[Question]\n${question}`);
   for (const { chunk } of results) assert.ok(String(user.content).includes(chunk.text));
+});
+
+test("buildMessages: 원본 이미지가 있으면 user에 [같은 text, 'Original image for [n]' 안내, 이미지] 순서로 싣는다", () => {
+  const withImage = [...results, { score: 0.4, chunk: { id: "s.png#0", source: "s.png", heading: "이미지 설명", text: "이미지: s.png > 이미지 설명\n흐름도", embedding: [] } }];
+  const [, user] = buildMessages("질문", withImage, [{ source: "s.png", dataUrl: "data:image/png;base64,AAA" }]);
+  assert.deepEqual(user.content, [
+    { type: "text", text: `[Material]\n${buildContext(withImage)}\n\n[Question]\n질문` }, // 설명문도 그대로 [3]으로 들어간다
+    { type: "text", text: "Original image for [3] (s.png)" },
+    { type: "image_url", image_url: { url: "data:image/png;base64,AAA" } },
+  ]);
 });

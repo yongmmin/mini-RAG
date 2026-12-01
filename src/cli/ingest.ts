@@ -1,12 +1,14 @@
 // npm run ingest: docs/*.md 읽기 → 조각으로 자르기 → embedding(숫자 배열) → index.json 저장. 인자 해석·출력·종료 코드만 맡는다.
-// --dry-run 이면 자르기까지만 하고 잘린 조각을 눈으로 확인한다 (Ollama 호출 없음, 파일 저장 없음).
+// --dry-run 이면 자르기까지만 하고 잘린 조각을 눈으로 확인한다 (파일 저장 없음. docs/에 이미지가 있으면 설명문을 만들려고 비전 모델은 부른다).
+// Phase 10: docs/의 이미지(png·jpg)는 비전 모델이 쓴 설명문 문서가 되어 마크다운과 같은 길로 색인된다.
 // 기본은 증분 색인(Phase 9): 이전 index.json에서 내용이 같은 조각의 벡터를 재사용한다. --full 이면 전부 다시 embedding.
 import { EMBED_MODEL } from "../config.ts";
 import { describeError } from "../errors.ts";
 import { buildIndex, chunkDocuments, type IndexStats } from "../ingest/indexer.ts";
+import { loadImages } from "../ingest/image.ts";
 import { loadDocuments } from "../ingest/load.ts";
 import { readIndexFile, writeIndex } from "../store/json-store.ts";
-import type { ChunkDraft, IndexFile } from "../types.ts";
+import type { ChunkDraft, IndexFile, SourceDocument } from "../types.ts";
 
 // 조각마다 한 줄: id | 머리말(문서 제목 > 소제목) | 본문 글자 수 | 본문 앞부분. 마지막에 총계와 파일별 개수.
 function printChunks(chunks: ChunkDraft[]): void {
@@ -22,8 +24,21 @@ function printChunks(chunks: ChunkDraft[]): void {
   console.log(`\n총 ${chunks.length}개 조각 (${perFile})`);
 }
 
+// 마크다운 + 이미지 설명문. 이미지 설명이 실패하면 index.json을 건드리지 않고 끝낸다.
+async function loadAll(): Promise<SourceDocument[]> {
+  try {
+    const images = await loadImages(undefined, undefined, (source, ms) =>
+      console.log(`이미지 설명 ${source} (${(ms / 1000).toFixed(1)}초)`),
+    );
+    return [...loadDocuments(), ...images];
+  } catch (err) {
+    console.error(describeError(err)); // ChatError → CHAT_MODEL 기준 안내, IndexError(빈 설명) → 메시지 그대로
+    process.exit(1);
+  }
+}
+
 async function main(): Promise<void> {
-  const docs = loadDocuments();
+  const docs = await loadAll();
   if (process.argv.includes("--dry-run")) {
     printChunks(chunkDocuments(docs));
     return;
