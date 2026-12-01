@@ -23,5 +23,8 @@
   { "question": "관측 시작 2시간 전인데 예약 시간을 바꿀 수 있어?", "type": "헷갈림", "expectedSource": "observation.md", "expectedHeading": "예약 변경" },
   { "question": "비밀번호 재설정 링크는 몇 분 동안 유효해?", "type": "헷갈림", "expectedSource": "account.md", "expectedHeading": "비밀번호 정책" },
   { "question": "예약을 제출하면 확인 메일은 언제 와?", "type": "단어 겹침", "expectedSource": "observation.md", "expectedHeading": "관측 예약 방법" },
-  { "question": "지상국은 어떤 장비로 이루어져 있어?", "type": "용어", "expectedSource": "glossary.md", "expectedHeading": "지상국" }
+  { "question": "지상국은 어떤 장비로 이루어져 있어?", "type": "용어", "expectedSource": "glossary.md", "expectedHeading": "지상국" },
+  { "question": "제주 지상국 안테나 지름은 몇 m야?", "type": "이미지", "expectedSource": "ground-stations.png" },
+  { "question": "운영자가 승인하지 않은 예약은 어떻게 돼?", "type": "이미지", "expectedSource": "reservation-status.png" },
+  { "question": "관측 중에 신호가 끊기면 어떻게 처리돼?", "type": "이미지", "expectedSource": "reservation-status.png" }
 ]
