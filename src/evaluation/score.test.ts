@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SearchResult } from "../types.ts";
-import { isHit, isRefusal } from "./score.ts";
+import { isHit, isRefusal, recallAtK } from "./score.ts";
 
 // 테스트용 검색 결과: 채점에 쓰는 source·heading만 의미 있고 나머지는 자리 채움.
 function fakeResult(id: string, source: string, heading: string): SearchResult {
@@ -50,4 +50,10 @@ test("isRefusal: 끝에 마침표가 붙어도 거절 (gemma3가 가끔 붙인�
 test("isRefusal: 다른 말로 거절하거나 답을 하면 거절이 아니다", () => {
   assert.equal(isRefusal("제공된 자료에는 결제 방법에 대한 정보가 없습니다 [1, 2, 3]."), false);
   assert.equal(isRefusal("관측 시작 1시간 전까지 취소할 수 있습니다 [1]."), false);
+});
+
+test("recallAtK: 정확 검색 상위 k개 중 근사 검색이 찾은 비율 (순서는 상관없다)", () => {
+  assert.equal(recallAtK([1, 2, 3, 4], [4, 3, 2, 1]), 1);
+  assert.equal(recallAtK([1, 2, 3, 4], [1, 2, 9, 8]), 0.5);
+  assert.equal(recallAtK([], [1]), 1);
 });

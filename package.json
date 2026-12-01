@@ -15,10 +15,12 @@
     "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "openai": "^7.63.0"
+    "openai": "^7.63.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

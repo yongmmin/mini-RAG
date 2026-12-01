@@ -20,3 +20,11 @@ export function isHit(
 export function isRefusal(answer: string): boolean {
   return answer.includes(REFUSAL_PHRASE);
 }
+
+// recall@k (Phase 11): 정확 검색의 상위 k개 중 근사 검색(ANN)도 찾아낸 비율. 1이면 하나도 놓치지 않았다.
+// "검색이 맞았나"(hit)가 아니라 "근사 검색이 정확 검색을 얼마나 따라갔나"를 잰다.
+export function recallAtK<T>(exact: T[], approx: T[]): number {
+  if (exact.length === 0) return 1;
+  const found = new Set(approx);
+  return exact.filter((item) => found.has(item)).length / exact.length;
+}

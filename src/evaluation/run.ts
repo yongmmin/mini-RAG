@@ -8,7 +8,7 @@ import { QUESTIONS_PATH, TOP_K } from "../config.ts";
 import { ask } from "../generation/ask.ts";
 import { embed } from "../llm.ts";
 import { RANKERS, SEARCH_MODES } from "../retrieval/search.ts";
-import { readIndex } from "../store/json-store.ts";
+import { getStore } from "../store/index.ts";
 import type { SearchMode, SearchResult } from "../types.ts";
 import { isHit, isRefusal } from "./score.ts";
 
@@ -49,7 +49,10 @@ export async function runEval(items: EvalItem[], onRow: (row: EvalRow, index: nu
   const stats = new Map<SearchMode, ModeStats>(SEARCH_MODES.map((mode) => [mode, { hit1: 0, hit3: 0, byType: new Map() }]));
   let refusals = 0;
 
-  const { chunks } = readIndex(); // 색인은 한 번만 읽는다
+  const store = getStore();
+  await store.checkModel();
+  const chunks = await store.loadChunks(); // 색인은 한 번만 읽는다 (keyword·hybrid용. pgvector의 vector는 DB에서 검색)
+  const loadChunks = async () => chunks;
   // Ollama에 한 번에 하나씩 보낸다 (동시에 보내면 로컬 모델이 느려지고 순서도 섞인다).
   for (const [i, item] of items.entries()) {
     if (item.expectedSource === null) {
@@ -69,7 +72,7 @@ export async function runEval(items: EvalItem[], onRow: (row: EvalRow, index: nu
     const hits = {} as Record<SearchMode, { hit1: boolean; hit3: boolean }>;
 
     for (const mode of SEARCH_MODES) {
-      ranked[mode] = RANKERS[mode].rank(query, chunks, TOP_K);
+      ranked[mode] = await RANKERS[mode].rank(query, loadChunks, TOP_K);
       const hit1 = isHit(ranked[mode], expected, 1);
       const hit3 = isHit(ranked[mode], expected, TOP_K);
       hits[mode] = { hit1, hit3 };
