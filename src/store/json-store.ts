@@ -1,16 +1,15 @@
 // 저장소: 색인(IndexFile)을 index.json 파일로 쓰고 읽는다. 읽을 때 embedding 모델이 맞는지도 확인한다.
-// 확장 자리: pgvector 같은 다른 저장소로 바꿀 때 같은 readIndex / writeIndex 모양의 파일을 이 폴더에 더한다.
+// 다른 저장소: pg-store.ts(Phase 11). 어느 쪽을 쓸지는 store/index.ts가 STORE 값으로 고른다.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { EMBED_MODEL, INDEX_PATH } from "../config.ts";
 import { IndexError } from "../errors.ts";
 import type { IndexFile } from "../types.ts";
 
 // 안전장치: 다른 모델로 만든 벡터끼리는 좌표계가 달라 비교 자체가 의미 없다. 색인 모델 ≠ 현재 모델이면 멈춘다.
-export function checkEmbedModel(indexModel: string, currentModel: string): void {
+// where·fix: 어느 저장소의 색인인지, 다시 만드는 명령 (pg-store도 같은 검사를 쓴다).
+export function checkEmbedModel(indexModel: string, currentModel: string, where = "index.json", fix = "npm run ingest"): void {
   if (indexModel !== currentModel) {
-    throw new IndexError(
-      `index.json은 '${indexModel}'로 만들었는데 현재 EMBED_MODEL은 '${currentModel}'이다. 재색인 필요: npm run ingest`,
-    );
+    throw new IndexError(`${where}은 '${indexModel}'로 만들었는데 현재 EMBED_MODEL은 '${currentModel}'이다. 재색인 필요: ${fix}`);
   }
 }
 

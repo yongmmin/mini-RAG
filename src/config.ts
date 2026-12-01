@@ -6,6 +6,12 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 export const DOCS_DIR = join(ROOT, "docs");
 export const INDEX_PATH = join(ROOT, "index.json");
+
+// 색인 저장소 (Phase 11): json = index.json 파일(기본, Phase 3~10) | pgvector = Postgres 표 (docker compose up -d 필요).
+// 예: STORE=pgvector npm run ingest. 두 저장소는 따로 있으므로 바꾸면 그 저장소로 한 번 ingest 한다.
+export const STORE = process.env.STORE ?? "json";
+// docker-compose.yml의 이 레포 전용 컨테이너: localhost에서만 열고 trust 인증이라 비밀번호가 없다.
+export const PG_URL = process.env.PG_URL ?? "postgres://postgres@127.0.0.1:5433/postgres";
 export const QUESTIONS_PATH = join(ROOT, "eval", "questions.json");
 
 // Ollama는 레포 안이 아니라 내 컴퓨터에서 따로 떠 있는 HTTP 서버다. 코드는 이 주소로 요청만 보낸다.

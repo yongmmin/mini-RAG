@@ -20,8 +20,8 @@ npm run ask "예약을 언제까지 취소할 수 있어?"
 
 - **외부 LLM API 사용 금지.** 모든 모델 호출은 로컬 Ollama(`http://localhost:11434/v1`)로만 한다. API 키를 요구하는 코드를 넣지 않는다.
 - **프레임워크 금지.** LangChain, LlamaIndex, Vercel AI SDK 등을 쓰지 않는다. RAG의 각 단계를 직접 코드로 짠다.
-- **Vector DB 금지 (Phase 7까지).** 벡터 저장소는 `index.json` 파일로 대신한다.
-- 허용 의존성: `openai`(Ollama의 OpenAI 호환 API 호출용 SDK), `tsx`, `typescript`, `@types/node`. 이 외의 패키지가 필요하면 추가 전에 사용자에게 이유를 설명하고 승인받는다.
+- **Vector DB는 Phase 11부터.** Phase 10까지 벡터 저장소는 `index.json` 파일이다. Phase 11에서 Postgres + `pgvector`(Docker, `docker-compose.yml`)를 **선택 저장소**(`STORE=pgvector`)로 더했고, 기본값은 여전히 `index.json`이다.
+- 허용 의존성: `openai`(Ollama의 OpenAI 호환 API 호출용 SDK), `tsx`, `typescript`, `@types/node`, `pg`·`@types/pg`(Postgres 클라이언트, Phase 11에 사용자 승인). 이 외의 패키지가 필요하면 추가 전에 사용자에게 이유를 설명하고 승인받는다.
 - 언어: TypeScript, ESM, Node.js 24.22.1 (`.nvmrc`로 고정, `nvm use`).
 
 ## 3. 사용 모델

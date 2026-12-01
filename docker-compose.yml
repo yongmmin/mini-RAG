@@ -1,0 +1,14 @@
+# Phase 11: 이 레포 전용 Postgres + pgvector. localhost(127.0.0.1)에서만 열고, 그래서 비밀번호 없이(trust) 접속한다.
+# 5432는 흔히 다른 Postgres가 쓰므로 5433을 쓴다. 실행: docker compose up -d / 끄기: docker compose down (데이터는 볼륨에 남는다)
+services:
+  pgvector:
+    image: pgvector/pgvector:pg17
+    container_name: mini-rag-pgvector
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - mini-rag-pgdata:/var/lib/postgresql/data
+volumes:
+  mini-rag-pgdata:
